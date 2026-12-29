@@ -28,22 +28,31 @@ const qFactorWeightingKey = "q"
 // e.g. text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3
 func sortedMimes(accept string) (sorted []mime) {
 	for _, each := range strings.Split(accept, ",") {
-		typeAndQuality := strings.Split(strings.Trim(each, " "), ";")
-		if len(typeAndQuality) == 1 {
-			sorted = insertMime(sorted, mime{typeAndQuality[0], 1.0})
-		} else {
-			// take factor
-			qAndWeight := strings.Split(typeAndQuality[1], "=")
-			if len(qAndWeight) == 2 && strings.Trim(qAndWeight[0], " ") == qFactorWeightingKey {
-				f, err := strconv.ParseFloat(qAndWeight[1], 64)
-				if err != nil {
-					traceLogger.Printf("unable to parse quality in %s, %v", each, err)
-				} else {
-					sorted = insertMime(sorted, mime{typeAndQuality[0], f})
-				}
-			} else {
-				sorted = insertMime(sorted, mime{typeAndQuality[0], 1.0})
+		parts := strings.Split(each, ";")
+		media := strings.TrimSpace(parts[0])
+		if media == "" {
+			continue
+		}
+		// Media-type parameters may precede the q parameter, e.g.
+		// "text/plain;format=flowed;q=0.5", so scan all parameters for it.
+		quality := 1.0
+		valid := true
+		for _, param := range parts[1:] {
+			name, value, found := strings.Cut(param, "=")
+			if !found || strings.TrimSpace(name) != qFactorWeightingKey {
+				continue
 			}
+			f, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+			if err != nil {
+				traceLogger.Printf("unable to parse quality in %s, %v", each, err)
+				valid = false
+			} else {
+				quality = f
+			}
+			break
+		}
+		if valid {
+			sorted = insertMime(sorted, mime{media, quality})
 		}
 	}
 	return

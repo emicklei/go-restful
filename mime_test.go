@@ -23,3 +23,15 @@ func TestNonNumberQualityInAccept_issue400(t *testing.T) {
 		t.Errorf("got %d want %d quality mimes", got, want)
 	}
 }
+
+func TestSortMimesQualityAfterOtherParameters(t *testing.T) {
+	// Media-type parameters may precede the q parameter, and optional
+	// whitespace may surround the separators.
+	accept := "text/plain;format=flowed;q=0.5, text/html ; q = 0.8, application/json"
+	result := sortedMimes(accept)
+	got := fmt.Sprintf("%v", result)
+	want := "[{application/json 1} {text/html 0.8} {text/plain 0.5}]"
+	if got != want {
+		t.Errorf("bad sort order of mime types:%s want %s", got, want)
+	}
+}
