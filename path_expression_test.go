@@ -59,7 +59,10 @@ func TestNewPathExpression_CachesCompiledRegexp(t *testing.T) {
 		t.Fatalf("newPathExpression(%q) returned unexpected error: %v", tmpl2, err)
 	}
 	if pe1.Matcher != pe2.Matcher {
-		t.Errorf("newPathExpression(%q) and newPathExpression(%q) Matcher = %p, %p; want identical *regexp.Regexp pointer for expression %q", tmpl1, tmpl2, pe1.Matcher, pe2.Matcher, pe1.Source)
+		t.Errorf("newPathExpression(%q) and newPathExpression(%q) Matcher = %p, %p; want identical matcher pointer for expression %q", tmpl1, tmpl2, pe1.Matcher, pe2.Matcher, pe1.Source)
+	}
+	if pe1.Matcher.regexp() != pe2.Matcher.regexp() {
+		t.Fatal("expected shared compiled regexp")
 	}
 	if want := []string{"namespace", "resource", "name"}; !reflect.DeepEqual(pe1.VarNames, want) {
 		t.Errorf("newPathExpression(%q).VarNames = %v, want %v", tmpl1, pe1.VarNames, want)
